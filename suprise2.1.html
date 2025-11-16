@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Surprise</title>
+
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: black;
+        font-family: Arial, sans-serif;
+        text-align: center;
+    }
+
+    #clickText {
+        color: white;
+        margin-top: 150px;
+        font-size: 28px;
+        font-weight: bold;
+    }
+
+    #revealBtn {
+        padding: 15px 35px;
+        font-size: 20px;
+        border-radius: 12px;
+        border: none;
+        cursor: pointer;
+        background: gold;
+        font-weight: bold;
+        margin-top: 20px;
+    }
+
+    #revealBtn:disabled {
+        background: gray;
+        cursor: not-allowed;
+    }
+
+    #message {
+        color: white;
+        font-size: 36px;
+        font-weight: bold;
+        display: none;
+        opacity: 0;
+        transition: opacity 3s ease;
+        margin-top: 180px;
+        line-height: 55px;
+    }
+
+    canvas {
+        display: none;
+        position: absolute;
+        top: 0;
+        left: 0;
+    }
+</style>
+</head>
+
+<body>
+
+<p id="clickText">Wait until 12:00 AM to open the surprise ✨</p>
+<button id="revealBtn" disabled>Locked Until 12:00 AM</button>
+
+<canvas id="fireworksCanvas"></canvas>
+
+<p id="message">
+    Thank you for being in my life ❤️<br>
+    and<br>
+    Thank you for everything 💛
+</p>
+
+<script>
+/* ---------------------- 12 AM TIMER LOCK ---------------------- */
+
+function checkUnlock() {
+    const now = new Date();
+    const target = new Date();
+
+    target.setHours(0, 0, 0, 0); // today at 12 am
+
+    // If time already passed 12 am → unlock immediately
+    if (now.getTime() >= target.getTime()) {
+        unlockButton();
+    }
+}
+
+function unlockButton() {
+    const btn = document.getElementById("revealBtn");
+    const text = document.getElementById("clickText");
+
+    btn.disabled = false;
+    btn.innerText = "Open Surprise";
+    text.innerText = "Click the button for a surprise ✨";
+}
+
+checkUnlock(); // run instantly
+
+// Also check every 10 seconds until midnight
+setInterval(checkUnlock, 10000);
+
+/* ---------------------- FIREWORK FUNCTION ---------------------- */
+
+function startFireworks() {
+
+    document.getElementById("revealBtn").style.display = "none";
+    document.getElementById("clickText").style.display = "none";
+
+    const canvas = document.getElementById("fireworksCanvas");
+    const ctx = canvas.getContext("2d");
+    canvas.style.display = "block";
+
+    function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    class Particle {
+        constructor(x, y, angle, speed, size, life) {
+            this.x = x;
+            this.y = y;
+            this.speedX = Math.cos(angle) * speed;
+            this.speedY = Math.sin(angle) * speed;
+            this.size = size;
+            this.life = life;
+            this.opacity = 1;
+        }
+
+        update() {
+            this.x += this.speedX;
+            this.y += this.speedY;
+            this.speedY += 0.004;
+            this.opacity -= 0.007;
+            this.life--;
+        }
+
+        draw() {
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+
+            let gradient = ctx.createRadialGradient(
+                this.x, this.y, 0,
+                this.x, this.y, this.size * 3
+            );
+            gradient.addColorStop(0, `rgba(255,230,50, ${this.opacity})`);
+            gradient.addColorStop(1, `rgba(255,200,0, 0)`);
+
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size * 2.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+    }
+
+    let particles = [];
+
+    function createFirework() {
+
+        let x = canvas.width / 2;
+        let y = canvas.height / 2;
+
+        let count = 350 + Math.random() * 200;
+
+        for (let i = 0; i < count; i++) {
+            let angle = Math.random() * Math.PI * 2;
+            let speed = 6 + Math.random() * 16;
+            let size = 1.4 + Math.random() * 2.3;
+            let life = 130 + Math.random() * 60;
+
+            particles.push(new Particle(x, y, angle, speed, size, life));
+        }
+    }
+
+    // 3 fireworks
+    setTimeout(createFirework, 350);
+    setTimeout(createFirework, 1500);
+    setTimeout(createFirework, 2600);
+
+    // Show message after fireworks
+    setTimeout(() => {
+        canvas.style.display = "none";
+
+        let msg = document.getElementById("message");
+        msg.style.display = "block";
+
+        setTimeout(() => {
+            msg.style.opacity = 1;
+        }, 100);
+
+    }, 4200);
+
+    function animate() {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        particles = particles.filter(p => p.life > 0 && p.opacity > 0);
+        particles.forEach(p => { p.update(); p.draw(); });
+
+        requestAnimationFrame(animate);
+    }
+    animate();
+}
+
+document.getElementById("revealBtn").onclick = startFireworks;
+</script>
+
+</body>
+</html>
